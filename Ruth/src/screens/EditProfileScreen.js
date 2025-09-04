@@ -1,0 +1,249 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
+import { useAuth } from '../context/AuthContext';
+
+const EditProfileScreen = ({ navigation }) => {
+  const { user, updateUser } = useAuth();
+  const [formData, setFormData] = useState({
+    nombre: '',
+    edad: '',
+    especialidad: '',
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        nombre: user.nombre || '',
+        edad: user.edad || '',
+        especialidad: user.especialidad || '',
+      });
+    }
+  }, [user]);
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const validateForm = () => {
+    if (!formData.nombre.trim()) {
+      Alert.alert('Error', 'El nombre es requerido');
+      return false;
+    }
+    if (!formData.edad.trim()) {
+      Alert.alert('Error', 'La edad es requerida');
+      return false;
+    }
+    if (!formData.especialidad.trim()) {
+      Alert.alert('Error', 'La especialidad es requerida');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSave = async () => {
+    if (!validateForm()) return;
+
+    setLoading(true);
+
+    try {
+      const result = await updateUser(formData);
+      
+      if (result.success) {
+        Alert.alert('Éxito', 'Perfil actualizado correctamente', [
+          { text: 'OK', onPress: () => navigation.goBack() }
+        ]);
+      } else {
+        Alert.alert('Error', result.error);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Error al actualizar perfil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView 
+        style={styles.keyboardContainer} 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContainer}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Editar Perfil</Text>
+            <Text style={styles.subtitle}>Actualiza tu información personal</Text>
+          </View>
+
+          <View style={styles.formContainer}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nombre completo</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ingresa tu nombre completo"
+                value={formData.nombre}
+                onChangeText={(value) => handleInputChange('nombre', value)}
+                autoCapitalize="words"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Edad</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ingresa tu edad"
+                value={formData.edad}
+                onChangeText={(value) => handleInputChange('edad', value)}
+                keyboardType="numeric"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Especialidad</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ingresa tu especialidad"
+                value={formData.especialidad}
+                onChangeText={(value) => handleInputChange('especialidad', value)}
+                autoCapitalize="words"
+              />
+            </View>
+
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity
+                style={[styles.saveButton, loading && styles.buttonDisabled]}
+                onPress={handleSave}
+                disabled={loading}
+              >
+                <Text style={styles.saveButtonText}>
+                  {loading ? 'Guardando...' : 'Guardar Cambios'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => navigation.goBack()}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFE6F0', // fondo rosita pastel
+  },
+  keyboardContainer: {
+    flex: 1,
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    padding: 20,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#FF4D88', // rosa fuerte
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#B23A65', // rosa oscuro
+    textAlign: 'center',
+  },
+  formContainer: {
+    backgroundColor: '#FFF0F6', // tarjeta rosita claro
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#FF99C8',
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 5,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FF4D88', // etiquetas en rosa fuerte
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#FFB6C1', // borde rosado suave
+    borderRadius: 12,
+    padding: 15,
+    fontSize: 16,
+    backgroundColor: '#FFF',
+    shadowColor: '#FFB6C1',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  buttonContainer: {
+    marginTop: 20,
+    gap: 15,
+  },
+  saveButton: {
+    backgroundColor: '#FF5DA2', // rosa vibrante
+    borderRadius: 25,
+    padding: 15,
+    alignItems: 'center',
+    shadowColor: '#FF99C8',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  saveButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  cancelButton: {
+    backgroundColor: '#F2AFC2', // rosa apagado para cancelar
+    borderRadius: 25,
+    padding: 15,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  buttonDisabled: {
+    backgroundColor: '#F8C8DC', // disabled en rosa claro
+  },
+});
+
+export default EditProfileScreen;
